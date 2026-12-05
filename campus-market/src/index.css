@@ -1,0 +1,75 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Alata&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #004541;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #115E59;
+  --color-on-primary-container: #FFFFFF;
+  --color-primary-tint: #E9F3F1;
+  --color-secondary: #AC3400;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #FFEDE8;
+  --color-on-secondary-container: #5D1800;
+
+  --color-background: #F8FAF8;
+  --color-surface: #F8FAF8;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F2F4F3;
+  --color-surface-container: #ECEEED;
+  --color-surface-container-high: #E6E8E7;
+  --color-on-surface: #191C1C;
+  --color-on-surface-variant: #3F4947;
+  --color-outline: #6F7977;
+  --color-outline-variant: #BEC9C7;
+
+  --color-success: #15803D;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #78350F;
+  --color-error: #BA1A1A;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #93000A;
+
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-headline: "Alata", sans-serif;
+  --font-title: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-label: "Plus Jakarta Sans", sans-serif;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+
+  --animate-fade-in-up: fadeInUp 0.6s ease-out forwards;
+  --animate-fade-in: fadeIn 0.4s ease-out forwards;
+  --animate-fadeIn: fadeIn 0.4s ease-out forwards;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+body {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  background-color: #F8FAF8;
+  color: #191C1C;
+}
+
+.material-symbols-outlined.filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }

@@ -1,0 +1,13 @@
+# Dépendances
+node_modules/
+
+# Variables d'environnement (SECRETS)
+.env
+
+# Fichiers de build
+dist/
+build/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
