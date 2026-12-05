@@ -1,15 +1,20 @@
 {
-  "version": 2,
-  "builds": [
-    {
-      "src": "server.js",
-      "use": "@vercel/node"
+  "services": {
+    "campus-backend": {
+      "root": "campus-backend",
+      "framework": "express"
+    },
+    "campus-market": {
+      "root": "campus-market",
+      "framework": "vite"
     }
-  ],
-  "routes": [
+  },
+  "rewrites": [
     {
-      "src": "/(.*)",
-      "dest": "server.js"
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "campus-backend"
+      }
     }
   ]
 }
