@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // On crée une instance d'Axios avec l'adresse de notre backend
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api', // L'adresse de ton serveur Node.js
+  baseURL: 'https://campus-market-projet.vercel.app/api', // L'adresse de ton serveur Node.js
 });
 
 // On ajoute automatiquement le Token JWT à chaque requête (s'il existe)
