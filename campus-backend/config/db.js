@@ -1,24 +1,18 @@
 const mysql = require('mysql2');
-require('dotenv').config();
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT) || 4000,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'test',
-  port: process.env.DB_PORT || 4000, // Port par défaut de TiDB
-  ssl: {
-    rejectUnauthorized: false // Obligatoire pour TiDB
-  },
+  ssl: process.env.DB_HOST && process.env.DB_HOST.includes('tidbcloud')
+    ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
+    : undefined,
+  connectTimeout: 20000,
   waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
+  connectionLimit: 5,
+  queueLimit: 0,
 });
 
-const promisePool = pool.promise();
-
-promisePool.query('SELECT 1')
-  .then(() => console.log('✅ Connecté à TiDB Cloud (MySQL)'))
-  .catch((err) => console.error('❌ Erreur de connexion :', err.message));
-
-module.exports = promisePool;
+module.exports = pool.promise();
