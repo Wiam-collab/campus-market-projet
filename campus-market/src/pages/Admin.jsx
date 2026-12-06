@@ -86,7 +86,7 @@ function Thumb({ url, className = 'w-12 h-12' }) {
 
 function Card({ title, subtitle, action, children, className = '' }) {
   return (
-    <section className={`bg-white rounded-3xl border border-gray-100 shadow-[0_2px_12px_rgba(0,69,65,0.05)] ${className}`}>
+    <section className={`bg-white rounded-3xl border border-gray-100 shadow-[0_2px_12px_rgba(0,69,65,0.05)] min-w-0 ${className}`}>
       {(title || action) && (
         <header className="px-6 pt-6 pb-2 flex items-start justify-between gap-4">
           <div>
@@ -122,11 +122,13 @@ function Kpi({ icon, label, value, sub, tone = 'default' }) {
   )
 }
 
+/* CORRIGÉ : la légende passe sous le graphique quand la carte est étroite,
+   les libellés se tronquent et les chiffres restent toujours visibles */
 function Donut({ items, centerLabel }) {
   const total = items.reduce((s, i) => s + i.value, 0)
   let offset = 0
   return (
-    <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6">
+    <div className="flex flex-col sm:flex-row 2xl:flex-col items-center gap-6">
       <div className="relative w-40 h-40 shrink-0">
         <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
           <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#f3f4f6" strokeWidth="4" />
@@ -151,14 +153,14 @@ function Donut({ items, centerLabel }) {
           <span className="text-[11px] font-semibold text-gray-400">{centerLabel}</span>
         </div>
       </div>
-      <ul className="flex-1 w-full flex flex-col gap-2.5">
+      <ul className="flex-1 min-w-0 w-full flex flex-col gap-2.5">
         {items.map((i) => (
-          <li key={i.label} className="flex items-center justify-between text-sm">
-            <span className="flex items-center gap-2 font-semibold text-gray-700">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ background: i.color }}></span>
-              {i.label}
+          <li key={i.label} className="flex items-center justify-between gap-3 text-sm">
+            <span className="flex items-center gap-2 min-w-0 font-semibold text-gray-700">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: i.color }}></span>
+              <span className="truncate">{i.label}</span>
             </span>
-            <span className="font-bold text-gray-900 tabular-nums">{i.value}</span>
+            <span className="font-bold text-gray-900 tabular-nums shrink-0">{i.value}</span>
           </li>
         ))}
       </ul>
@@ -173,9 +175,9 @@ function HBars({ items }) {
     <ul className="flex flex-col gap-4">
       {items.map((i) => (
         <li key={i.label}>
-          <div className="flex justify-between text-sm mb-1.5">
-            <span className="font-semibold text-gray-700">{i.label}</span>
-            <span className="font-bold text-gray-900 tabular-nums">{i.value}</span>
+          <div className="flex justify-between gap-3 text-sm mb-1.5">
+            <span className="font-semibold text-gray-700 truncate">{i.label}</span>
+            <span className="font-bold text-gray-900 tabular-nums shrink-0">{i.value}</span>
           </div>
           <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
             <div
@@ -700,14 +702,15 @@ export default function Admin() {
                 </button>
               )}
 
-              <div className="grid lg:grid-cols-3 gap-6">
+              {/* CORRIGÉ : 2 colonnes sur écran moyen, 3 seulement sur très grand écran */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6">
                 <Card title="Annonces par statut" subtitle="Répartition actuelle">
                   <Donut items={productsByStatus} centerLabel="annonces" />
                 </Card>
                 <Card title="Annonces par catégorie" subtitle="Les plus actives">
                   <HBars items={productsByCategory.slice(0, 6)} />
                 </Card>
-                <Card title="Inscriptions" subtitle="7 derniers jours">
+                <Card title="Inscriptions" subtitle="7 derniers jours" className="lg:col-span-2 2xl:col-span-1">
                   <Columns items={signups7d} />
                 </Card>
               </div>
