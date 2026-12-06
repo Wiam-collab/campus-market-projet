@@ -61,7 +61,7 @@ export default function Login() {
       localStorage.setItem('token', response.data.token)
       login(response.data.user)
 
-      navigate(response.data.user.role === 'admin' ? '/admin' : '/dashboard')
+      navigate('/admin');
     } catch (err) {
       setError(err.response?.data?.message || 'Une erreur est survenue. Réessayez.')
     } finally {
