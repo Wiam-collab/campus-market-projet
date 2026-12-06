@@ -16,23 +16,34 @@ export default function Admin() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // On utilise la route PUBLIQUE /products pour les annonces (pas besoin de token)
-        const resProducts = await api.get('/products')
-        setAnnonces(resProducts.data)
-
-        // Pour les utilisateurs, on va essayer avec le token
-        try {
-          const resUsers = await api.get('/admin/users')
-          setUtilisateurs(resUsers.data)
-        } catch (err) {
-          setError("Impossible de charger les utilisateurs (problème de token ou de rôle).")
+        // On récupère le token stocké
+        const token = localStorage.getItem('token');
+        
+        if (!token) {
+          setError("Vous n'êtes pas connecté. Veuillez vous reconnecter.");
+          setLoading(false);
+          return;
         }
 
+        // On configure les en-têtes avec le token
+        const config = {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        };
+
+        const resProducts = await api.get('/products');
+        setAnnonces(resProducts.data);
+
+        // On utilise la même config pour récupérer les utilisateurs
+        const resUsers = await api.get('/admin/users', config);
+        setUtilisateurs(resUsers.data);
+
       } catch (error) {
-        console.error(error)
-        setError("Erreur de chargement.")
+        console.error("Erreur détaillée:", error.response);
+        setError(error.response?.data?.message || "Erreur de connexion au serveur.");
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     }
     fetchData()
@@ -96,7 +107,7 @@ export default function Admin() {
                    </thead>
                    <tbody className="divide-y divide-gray-100 text-sm">
                      {utilisateurs.length === 0 ? (
-                       <tr><td colSpan="3" className="p-4 text-center">Aucun utilisateur affiché (vérifie tes droits).</td></tr>
+                       <tr><td colSpan="3" className="p-4 text-center">Aucun utilisateur affiché.</td></tr>
                      ) : (
                        utilisateurs.map(u => (
                          <tr key={u.id}>
