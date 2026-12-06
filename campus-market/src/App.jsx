@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import PublierAnnonce from './pages/PublierAnnonce'
@@ -12,6 +12,17 @@ import Profil from './pages/Profil'
 import ProfilVendeur from './pages/ProfilVendeur'
 import ModifierAnnonce from './pages/ModifierAnnonce'
 import ProtectedRoute from './components/ProtectedRoute'
+import { useAuth } from './context/AuthContext'
+
+// Sécurité : Seul un admin peut accéder à cette route
+function AdminRoute({ children }) {
+  const { user } = useAuth()
+  
+  if (!user || user.role !== 'admin') {
+    return <Navigate to="/" replace />
+  }
+  return children
+}
 
 function App() {
   return (
@@ -30,8 +41,8 @@ function App() {
         <Route path="/profil" element={<ProtectedRoute><Profil /></ProtectedRoute>} />
         <Route path="/modifier-annonce/:id" element={<ProtectedRoute><ModifierAnnonce /></ProtectedRoute>} />
 
-        {/* On a enlevé la sécurité AdminRoute temporairement */}
-        <Route path="/admin" element={<Admin />} />
+        {/* La route Admin est maintenant protégée */}
+        <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
       </Routes>
     </BrowserRouter>
   )
