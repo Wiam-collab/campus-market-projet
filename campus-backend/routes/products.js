@@ -42,7 +42,7 @@ const syncCover = async (productId) => {
 };
 
 // ==========================================
-// CRÉER UNE ANNONCE (1 à 5 photos obligatoires)
+// CRÉER UNE ANNONCE (POST)
 // ==========================================
 router.post('/', upload.array('images', MAX_PHOTOS), async (req, res) => {
   try {
@@ -75,7 +75,7 @@ router.post('/', upload.array('images', MAX_PHOTOS), async (req, res) => {
 });
 
 // ==========================================
-// TOUTES LES ANNONCES DISPONIBLES (avec la photo du vendeur)
+// TOUTES LES ANNONCES DISPONIBLES (GET)
 // ==========================================
 router.get('/', async (req, res) => {
   try {
@@ -89,18 +89,12 @@ router.get('/', async (req, res) => {
     res.json(products);
   } catch (error) {
     console.error(error);
-    // TEMPORAIRE : affiche l'erreur réelle pour le diagnostic
-    res.status(500).json({
-      message: "Erreur lors de la récupération.",
-      code: error.code,
-      detail: error.sqlMessage || error.message
-    });
+    res.status(500).json({ message: "Erreur lors de la récupération." });
   }
 });
 
 // ==========================================
-// PROFIL PUBLIC D'UN VENDEUR + ses annonces disponibles
-// (jamais d'e-mail ni de mot de passe)
+// PROFIL PUBLIC D'UN VENDEUR
 // ==========================================
 router.get('/seller/:id', async (req, res) => {
   try {
@@ -108,16 +102,12 @@ router.get('/seller/:id', async (req, res) => {
       'SELECT id, name, campus, avatar_url, created_at FROM users WHERE id = ? AND status <> ?',
       [req.params.id, 'bloque']
     );
-    if (users.length === 0) {
-      return res.status(404).json({ message: "Vendeur introuvable." });
-    }
+    if (users.length === 0) return res.status(404).json({ message: "Vendeur introuvable." });
 
     const [products] = await db.query(
       `SELECT p.*, u.name AS seller_name, u.avatar_url AS seller_avatar
-       FROM products p
-       JOIN users u ON p.seller_id = u.id
-       WHERE p.seller_id = ? AND p.status = 'disponible'
-       ORDER BY p.created_at DESC`,
+       FROM products p JOIN users u ON p.seller_id = u.id
+       WHERE p.seller_id = ? AND p.status = 'disponible' ORDER BY p.created_at DESC`,
       [req.params.id]
     );
 
@@ -134,7 +124,7 @@ router.get('/seller/:id', async (req, res) => {
 });
 
 // ==========================================
-// ANNONCES D'UN VENDEUR (espace privé)
+// ANNONCES D'UN VENDEUR (ESPACE PRIVÉ)
 // ==========================================
 router.get('/user/:id', async (req, res) => {
   try {
@@ -150,96 +140,17 @@ router.get('/user/:id', async (req, res) => {
 });
 
 // ==========================================
-// MODIFIER LES PHOTOS D'UNE ANNONCE
-// ==========================================
-router.put('/:id/images', upload.array('images', MAX_PHOTOS), async (req, res) => {
-  try {
-    const productId = req.params.id;
-    const removeIds = JSON.parse(req.body.remove || '[]').map(Number);
-    const orderIds = JSON.parse(req.body.order || '[]').map(Number);
-    const files = req.files || [];
-
-    const [existing] = await db.query(
-      'SELECT id, image_url, public_id FROM product_images WHERE product_id = ?',
-      [productId]
-    );
-
-    const toRemove = existing.filter(i => removeIds.includes(i.id));
-    let remaining = existing.filter(i => !removeIds.includes(i.id));
-
-    remaining.sort((a, b) => {
-      const ia = orderIds.indexOf(a.id);
-      const ib = orderIds.indexOf(b.id);
-      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-    });
-
-    const total = remaining.length + files.length;
-    if (total > MAX_PHOTOS) {
-      return res.status(400).json({ message: `${MAX_PHOTOS} photos maximum par annonce.` });
-    }
-    if (total === 0) {
-      return res.status(400).json({ message: "Une annonce doit garder au moins une photo." });
-    }
-
-    if (toRemove.length > 0) {
-      await db.query('DELETE FROM product_images WHERE id IN (?)', [toRemove.map(i => i.id)]);
-      await destroyFromCloudinary(toRemove.map(i => i.public_id));
-    }
-
-    for (let i = 0; i < remaining.length; i++) {
-      await db.query('UPDATE product_images SET position = ? WHERE id = ?', [i, remaining[i].id]);
-    }
-
-    if (files.length > 0) {
-      const uploaded = await Promise.all(files.map(f => uploadToCloudinary(f.buffer)));
-      for (let i = 0; i < uploaded.length; i++) {
-        await db.query(
-          'INSERT INTO product_images (product_id, image_url, public_id, position) VALUES (?, ?, ?, ?)',
-          [productId, uploaded[i].secure_url, uploaded[i].public_id, remaining.length + i]
-        );
-      }
-    }
-
-    await syncCover(productId);
-    res.json({ message: "Photos mises à jour." });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: error.message || "Erreur lors de la mise à jour des photos." });
-  }
-});
-
-// ==========================================
-// MODIFIER LES INFOS D'UNE ANNONCE
-// ==========================================
-router.put('/:id', async (req, res) => {
-  try {
-    const { title, description, price, category, condition, campus } = req.body;
-    await db.query(
-      'UPDATE products SET title = ?, description = ?, price = ?, category = ?, `condition` = ?, campus = ? WHERE id = ?',
-      [title, description, price, category, condition, campus, req.params.id]
-    );
-    res.json({ message: "Annonce modifiée avec succès." });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Erreur lors de la modification." });
-  }
-});
-
-// ==========================================
-// UN SEUL PRODUIT + IMAGES + PHOTO DU VENDEUR
+// UN SEUL PRODUIT + IMAGES
 // ==========================================
 router.get('/:id', async (req, res) => {
   try {
     const [product] = await db.query(`
       SELECT p.*, u.name AS seller_name, u.campus AS seller_campus, u.avatar_url AS seller_avatar
-      FROM products p
-      JOIN users u ON p.seller_id = u.id
+      FROM products p JOIN users u ON p.seller_id = u.id
       WHERE p.id = ?
     `, [req.params.id]);
 
-    if (product.length === 0) {
-      return res.status(404).json({ message: "Annonce introuvable." });
-    }
+    if (product.length === 0) return res.status(404).json({ message: "Annonce introuvable." });
 
     let [imgs] = await db.query(
       'SELECT id, image_url FROM product_images WHERE product_id = ? ORDER BY position ASC',
@@ -269,16 +180,62 @@ router.get('/:id', async (req, res) => {
 });
 
 // ==========================================
-// SUPPRIMER UNE ANNONCE (et ses photos sur Cloudinary)
+// MODIFIER UNE ANNONCE (INFOS + PHOTOS) - PUT /:id
+// ==========================================
+router.put('/:id', upload.array('images', MAX_PHOTOS), async (req, res) => {
+  try {
+    const productId = req.params.id;
+    const { title, description, price, category, condition, campus, status, remove_ids } = req.body;
+
+    // 1. Mettre à jour les champs texte
+    await db.query(
+      'UPDATE products SET title = ?, description = ?, price = ?, category = ?, `condition` = ?, campus = ?, status = ? WHERE id = ?',
+      [title, description, price, category, condition, campus, status || 'disponible', productId]
+    );
+
+    // 2. Gérer la suppression d'images
+    if (remove_ids) {
+      const idsToRemove = JSON.parse(remove_ids);
+      if (idsToRemove.length > 0) {
+        const [imgs] = await db.query('SELECT public_id FROM product_images WHERE id IN (?)', [idsToRemove]);
+        await db.query('DELETE FROM product_images WHERE id IN (?)', [idsToRemove]);
+        await destroyFromCloudinary(imgs.map(i => i.public_id));
+      }
+    }
+
+    // 3. Ajouter de nouvelles images
+    if (req.files && req.files.length > 0) {
+      const uploaded = await Promise.all(req.files.map(f => uploadToCloudinary(f.buffer)));
+      const [existing] = await db.query('SELECT COUNT(*) as count FROM product_images WHERE product_id = ?', [productId]);
+      let startPos = existing[0].count;
+
+      for (let i = 0; i < uploaded.length; i++) {
+        await db.query(
+          'INSERT INTO product_images (product_id, image_url, public_id, position) VALUES (?, ?, ?, ?)',
+          [productId, uploaded[i].secure_url, uploaded[i].public_id, startPos + i]
+        );
+      }
+    }
+
+    // 4. Mettre à jour l'image de couverture
+    await syncCover(productId);
+
+    res.json({ message: "Annonce modifiée avec succès." });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: error.message || "Erreur lors de la modification." });
+  }
+});
+
+// ==========================================
+// SUPPRIMER UNE ANNONCE
 // ==========================================
 router.delete('/:id', async (req, res) => {
   try {
     const [imgs] = await db.query('SELECT public_id FROM product_images WHERE product_id = ?', [req.params.id]);
     const [result] = await db.query('DELETE FROM products WHERE id = ?', [req.params.id]);
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "Annonce introuvable." });
-    }
+    if (result.affectedRows === 0) return res.status(404).json({ message: "Annonce introuvable." });
 
     await destroyFromCloudinary(imgs.map(i => i.public_id));
     res.json({ message: "Annonce supprimée avec succès." });
@@ -288,13 +245,10 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// Gestion des erreurs Multer
 router.use((err, req, res, next) => {
-  if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ message: "Chaque photo doit faire 5 Mo maximum." });
-  }
-  if (err.code === 'LIMIT_UNEXPECTED_FILE') {
-    return res.status(400).json({ message: `${MAX_PHOTOS} photos maximum par annonce.` });
-  }
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ message: "Chaque photo doit faire 5 Mo maximum." });
+  if (err.code === 'LIMIT_UNEXPECTED_FILE') return res.status(400).json({ message: `${MAX_PHOTOS} photos maximum.` });
   res.status(400).json({ message: err.message || "Erreur lors de l'envoi des photos." });
 });
 
