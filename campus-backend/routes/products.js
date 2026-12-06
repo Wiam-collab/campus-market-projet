@@ -89,7 +89,12 @@ router.get('/', async (req, res) => {
     res.json(products);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Erreur lors de la récupération." });
+    // TEMPORAIRE : affiche l'erreur réelle pour le diagnostic
+    res.status(500).json({
+      message: "Erreur lors de la récupération.",
+      code: error.code,
+      detail: error.sqlMessage || error.message
+    });
   }
 });
 
