@@ -1,8 +1,7 @@
 import axios from 'axios'
 
 const api = axios.create({
-  // On met l'URL de production directement ici pour être sûr que ça marche
-  baseURL: 'https://campus-market-projet-w917.vercel.app/api',
+  baseURL: 'https://campus-backend-api.vercel.app/api', 
 })
 
 api.interceptors.request.use((config) => {
